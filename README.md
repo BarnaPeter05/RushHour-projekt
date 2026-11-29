@@ -22,12 +22,12 @@ java -jar target/rush-hour-1.0-SNAPSHOT-jar-with-dependencies.jar
 | Csomag | Tartalom |
 |---|---|
 | (gyökér) `Main` | belépési pont |
-| `model` | `Position`, `Direction`, `Vehicle`, `Board`, `Move`, `GamePhase`, `GameState` |
+| `model` | `Position`, `Direction`, `Orientation`, `Vehicle`, `Board` (immutable + Builder), `Move`, `GamePhase`, `GameState` |
 | `config` | `GameConfig` (Singleton) |
 | `event`, `event.listener` | Observer: `GameEventPublisher`, listenerek |
-| `businesslogic` | `BoardService` (szabályok), pályafájl reader/parser/validator |
-| `command` | `Command`, `CommandRegistry`, `GameEngine` és a parancsok |
-| `persistence` | `DbInit`, eredmények és ranglista |
+| `businesslogic` | `BoardService` (szabályok), `LevelService`, `map.reader` / `map.parser` / `map.validation` (pályafájlok), `exception` |
+| `command` | `Command`, `CommandRegistry`, `GameEngine` és a parancsok (`name`, `levels`, `load`, `board`, `moves`, `move`, `restart`, `menu`, `leaderboard`, `help`, `exit`) |
+| `persistence` | `Score`, `ScoreRepository`, `FileScoreRepository` (az eredmények a `rush-hour-scores.txt` fájlba kerülnek) |
 
 A JaCoCo kizárásai: `Main`, `model`, `config`, `event`. A 80%-ot a `businesslogic`, a `command` és a
 `persistence` tesztjeinek kell hozniuk.

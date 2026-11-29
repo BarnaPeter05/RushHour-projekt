@@ -76,6 +76,41 @@ public class BoardService {
         moveCount++;
     }
 
+    /** A piros autó útjában álló járművek azonosítói, balról jobbra (a kijárat felé haladva). */
+    public List<Character> findBlockingVehicles() {
+        Vehicle red = board.getRedCar();
+        int row = red.getPosition().getRow();
+        List<Character> blockers = new ArrayList<>();
+        for (int col = red.getPosition().getCol() + red.getLength(); col < board.getBoardSize(); col++) {
+            Position cell = new Position(row, col);
+            for (Vehicle vehicle : board.getVehicles()) {
+                if (vehicle.getCells().contains(cell) && !blockers.contains(vehicle.getId())) {
+                    blockers.add(vehicle.getId());
+                }
+            }
+        }
+        return blockers;
+    }
+
+    /** A játékos számára: melyik járművet kell kijuttatni, és mely járművek állnak most az útjában. */
+    public String describeGoal() {
+        Vehicle red = board.getRedCar();
+        String goal = "Cél: juttasd ki a(z) " + red.getId() + " (piros) autót a jobb oldali kijáraton ("
+                + red.getPosition().getRow() + ". sor).";
+        List<Character> blockers = findBlockingVehicles();
+        if (blockers.isEmpty()) {
+            return goal + "\nAz út szabad.";
+        }
+        StringBuilder names = new StringBuilder();
+        for (char blocker : blockers) {
+            if (names.length() > 0) {
+                names.append(", ");
+            }
+            names.append(blocker);
+        }
+        return goal + "\nÚtban áll: " + names + ".";
+    }
+
     /** A pályán belül van-e a pozíció. (Csomag-szintű a teszteléshez.) */
     boolean fits(Position p) {
         int size = board.getBoardSize();

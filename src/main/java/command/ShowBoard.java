@@ -1,5 +1,6 @@
 package command;
 
+import businesslogic.BoardService;
 import event.GameEvent;
 import event.GameEventPublisher;
 import event.GameEventType;
@@ -8,7 +9,7 @@ import java.util.regex.Matcher;
 import model.GamePhase;
 import model.GameState;
 
-/** Kirajzolja az aktuális pályát és az eddigi lépések számát. */
+/** Kirajzolja az aktuális pályát, az eddigi lépések számát és a célt (mely járművek állnak az útban). */
 public class ShowBoard extends Command {
 
     private final GameEventPublisher publisher;
@@ -20,7 +21,8 @@ public class ShowBoard extends Command {
 
     @Override
     public void apply(GameState state, Matcher matcher) {
-        publisher.publish(new GameEvent(GameEventType.INFO, state.getBoardService().getBoard()
-                + "\nLépések: " + state.getBoardService().getMoveCount()));
+        BoardService service = state.getBoardService();
+        publisher.publish(new GameEvent(GameEventType.INFO, service.getBoard()
+                + "\nLépések: " + service.getMoveCount() + "\n" + service.describeGoal()));
     }
 }

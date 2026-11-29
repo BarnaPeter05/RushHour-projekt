@@ -3,3 +3,4 @@ target/
 *.iml
 *.log
 *.db
+rush-hour-scores.txt

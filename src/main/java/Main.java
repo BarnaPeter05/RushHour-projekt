@@ -1,3 +1,4 @@
+import businesslogic.LeaderboardService;
 import businesslogic.LevelService;
 import command.BackToMenu;
 import command.CommandRegistry;
@@ -11,7 +12,9 @@ import command.LoadLevel;
 import command.MoveVehicle;
 import command.Restart;
 import command.SetName;
+import command.ResultRecorder;
 import command.ShowBoard;
+import command.ShowLeaderboard;
 import config.GameConfig;
 import event.GameEvent;
 import event.GameEventPublisher;
@@ -19,8 +22,10 @@ import event.GameEventType;
 import event.listener.AuditLoggerListener;
 import event.listener.ConsoleEventPrinter;
 import event.listener.ErrorCounter;
+import java.nio.file.Path;
 import java.util.Scanner;
 import model.GameState;
+import persistence.FileScoreRepository;
 
 public class Main {
 
@@ -36,6 +41,8 @@ public class Main {
         GameState state = new GameState();
         LevelService levelService = LevelService.createDefault();
         LevelStarter starter = new LevelStarter(levelService, publisher);
+        LeaderboardService leaderboard = new LeaderboardService(
+                new FileScoreRepository(Path.of(config.getScoreFile())), config.getLeaderboardSize());
 
         CommandRegistry registry = new CommandRegistry();
         registry.register(new Help(publisher, registry::getCommands));
@@ -47,13 +54,15 @@ public class Main {
         registry.register(new MoveVehicle(publisher));
         registry.register(new Restart(starter));
         registry.register(new BackToMenu(publisher));
+        registry.register(new ShowLeaderboard(leaderboard, levelService, publisher));
         registry.register(new Exit());
 
         String welcome = "Rush Hour - pályaméret: " + config.getBoardSize() + "x" + config.getBoardSize();
         String hint = "Kezdéshez add meg a neved (name <játékosnév>), majd tölts be egy pályát (load <pálya>).";
         publisher.publish(new GameEvent(GameEventType.GAME_STARTED, welcome + "\n" + hint));
 
-        new GameEngine(state, registry, publisher, new Scanner(System.in)).run();
+        new GameEngine(state, registry, publisher, new Scanner(System.in),
+                new ResultRecorder(leaderboard, publisher)).run();
 
         System.out.println("Hibás bemenetek és hibák száma: " + errorCounter.getErrorCount());
     }

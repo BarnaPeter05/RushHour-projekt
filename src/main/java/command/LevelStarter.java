@@ -31,9 +31,11 @@ public class LevelStarter {
         } catch (MapReaderException | MapValidationException | MapParserException e) {
             throw new IllegalArgumentException("A(z) " + levelName + " pálya nem tölthető be: " + e.getMessage(), e);
         }
-        state.setBoardService(new BoardService(board));
+        BoardService service = new BoardService(board);
+        state.setBoardService(service);
         state.setLevelName(levelName);
         state.setPhase(GamePhase.PLAYING);
-        publisher.publish(new GameEvent(GameEventType.INFO, "Pálya betöltve: " + levelName + "\n" + board));
+        publisher.publish(new GameEvent(GameEventType.INFO,
+                "Pálya betöltve: " + levelName + "\n" + board + "\n" + service.describeGoal()));
     }
 }

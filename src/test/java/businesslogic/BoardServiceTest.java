@@ -147,4 +147,38 @@ class BoardServiceTest {
         assertSame(before, service.getBoard());
         assertEquals(0, service.getMoveCount());
     }
+
+    @Test
+    void goalNamesTheRedCarAndTheBlockingVehicles() {
+        BoardService service = new BoardService(sampleBoard());
+
+        String goal = service.describeGoal();
+
+        assertTrue(goal.contains("Cél: juttasd ki a(z) X (piros) autót"));
+        assertTrue(goal.contains("2. sor"));
+        assertTrue(goal.contains("Útban áll: B."));
+        assertEquals(List.of('B'), service.findBlockingVehicles());
+    }
+
+    @Test
+    void goalReportsAFreePath() {
+        BoardService service = new BoardService(sampleBoard());
+        service.doMove(new Move('B', Direction.DOWN, 2));
+
+        assertTrue(service.findBlockingVehicles().isEmpty());
+        assertTrue(service.describeGoal().contains("Az út szabad."));
+    }
+
+    @Test
+    void severalBlockersAreListedFromLeftToRight() {
+        Board board = Board.builder().withBoardSize(6)
+                .addVehicle(new Vehicle('X', new Position(2, 0), 2, Orientation.HORIZONTAL))
+                .addVehicle(new Vehicle('D', new Position(2, 5), 2, Orientation.VERTICAL))
+                .addVehicle(new Vehicle('B', new Position(1, 3), 3, Orientation.VERTICAL))
+                .build();
+        BoardService service = new BoardService(board);
+
+        assertEquals(List.of('B', 'D'), service.findBlockingVehicles());
+        assertTrue(service.describeGoal().contains("Útban áll: B, D."));
+    }
 }

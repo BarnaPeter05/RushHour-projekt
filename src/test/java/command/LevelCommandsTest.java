@@ -71,6 +71,8 @@ class LevelCommandsTest extends CommandTestBase {
         assertNotNull(state.getBoardService());
         assertEquals(0, state.getBoardService().getMoveCount());
         assertTrue(anyMessageContains(GameEventType.INFO, "Pálya betöltve: sample"));
+        assertTrue(anyMessageContains(GameEventType.INFO, "Cél: juttasd ki a(z) X (piros) autót"));
+        assertTrue(anyMessageContains(GameEventType.INFO, "Útban áll: B."));
     }
 
     @Test

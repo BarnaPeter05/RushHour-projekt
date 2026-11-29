@@ -21,12 +21,20 @@ public class GameEngine implements Runnable {
     private final CommandRegistry registry;
     private final GameEventPublisher publisher;
     private final Scanner scanner;
+    private final GameEndListener gameEndListener;
 
     public GameEngine(GameState state, CommandRegistry registry, GameEventPublisher publisher, Scanner scanner) {
+        this(state, registry, publisher, scanner, (player, level, moves) -> { });
+    }
+
+    /** A gameEndListener minden megoldott játék után meghívódik (pl. az eredmény rögzítésére). */
+    public GameEngine(GameState state, CommandRegistry registry, GameEventPublisher publisher, Scanner scanner,
+                      GameEndListener gameEndListener) {
         this.state = state;
         this.registry = registry;
         this.publisher = publisher;
         this.scanner = scanner;
+        this.gameEndListener = gameEndListener;
     }
 
     @Override
@@ -79,6 +87,16 @@ public class GameEngine implements Runnable {
             state.setPhase(GamePhase.SOLVED);
             publish(GameEventType.GAME_ENDED, "Gratulálok, " + state.getPlayerName() + "! A(z) "
                     + state.getLevelName() + " pályát " + service.getMoveCount() + " lépésből oldottad meg.");
+            notifyGameEnd(service);
+        }
+    }
+
+    /** Az eredmény rögzítésének hibája nem állíthatja meg a játékot: hibaeseményként jelenik meg. */
+    private void notifyGameEnd(BoardService service) {
+        try {
+            gameEndListener.onGameSolved(state.getPlayerName(), state.getLevelName(), service.getMoveCount());
+        } catch (RuntimeException e) {
+            publish(GameEventType.ERROR, "Az eredmény mentése nem sikerült: " + e.getMessage());
         }
     }
 

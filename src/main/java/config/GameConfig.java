@@ -11,6 +11,7 @@ public final class GameConfig {
     private final int exitRow = 2;
     private final char redCarId = 'X';
     private final int leaderboardSize = 10;
+    private final String scoreFile = "rush-hour-scores.txt";
 
     private GameConfig() {
     }
@@ -32,6 +33,11 @@ public final class GameConfig {
     /** A kijutó (piros) autó azonosítója a pályafájlokban. */
     public char getRedCarId() {
         return redCarId;
+    }
+
+    /** Az eredményeket tároló fájl neve (a program indítási mappájában jön létre). */
+    public String getScoreFile() {
+        return scoreFile;
     }
 
     /** Hány eredményt mutat a ranglista pályánként. */
