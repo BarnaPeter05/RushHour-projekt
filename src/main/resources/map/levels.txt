@@ -4,4 +4,6 @@ easy
 medium
 hard
 expert
-versus
+versus-easy
+versus-medium
+versus-hard

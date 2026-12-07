@@ -198,6 +198,18 @@ class BoardServiceTest {
 
         assertTrue(service.isSolved('A'));
         assertFalse(service.isSolved('B'));
+        assertFalse(service.getBoardDisplay().contains("A"));
+        assertTrue(service.getBoardDisplay().contains("B"));
         assertThrows(IllegalArgumentException.class, () -> service.doMove(new Move('B', Direction.RIGHT, 4)));
+    }
+
+    @Test
+    void classicTargetDisappearsAfterReachingTheExit() {
+        BoardService service = new BoardService(sampleBoard());
+        service.doMove(new Move('B', Direction.DOWN, 2));
+        service.doMove(new Move('X', Direction.RIGHT, 4));
+
+        assertTrue(service.isSolved());
+        assertFalse(service.getBoardDisplay().contains("X"));
     }
 }

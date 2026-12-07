@@ -120,23 +120,37 @@ public final class Board {
     /** Szöveges rajz: a járművek az azonosítójukkal, az üres mező ponttal jelenik meg, a kijárat a &gt; jel. */
     @Override
     public String toString() {
+        return render(Set.of());
+    }
+
+    public String render(Set<Character> hiddenVehicleIds) {
+        if (hiddenVehicleIds == null) {
+            throw new IllegalArgumentException("Az elrejtendő járművek listája nem lehet null.");
+        }
         char[][] grid = new char[boardSize][boardSize];
+        boolean hasLeftExit = targetExits.values().stream().anyMatch(exit -> exit.direction() == Direction.LEFT);
         for (char[] row : grid) {
             Arrays.fill(row, '.');
         }
         for (Vehicle vehicle : vehicles) {
+            if (hiddenVehicleIds.contains(vehicle.getId())) {
+                continue;
+            }
             for (Position cell : vehicle.getCells()) {
                 grid[cell.getRow()][cell.getCol()] = vehicle.getId();
             }
         }
         StringBuilder sb = new StringBuilder("   ");
+        if (hasLeftExit) {
+            sb.append("  ");
+        }
         for (int col = 0; col < boardSize; col++) {
             sb.append(String.format("%2d", col));
         }
         for (int row = 0; row < boardSize; row++) {
             StringBuilder line = new StringBuilder(String.format("%2d ", row));
-            if (hasExitAt(Direction.LEFT, row)) {
-                line.append("< ");
+            if (hasLeftExit) {
+                line.append(hasExitAt(Direction.LEFT, row) ? '<' : ' ').append(' ');
             }
             for (int col = 0; col < boardSize; col++) {
                 line.append(' ').append(grid[row][col]);

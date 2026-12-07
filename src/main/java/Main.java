@@ -54,7 +54,7 @@ public class Main {
         registry.register(new SetName(publisher));
         registry.register(new ListLevels(levelService, publisher));
         registry.register(new LoadLevel(starter));
-        registry.register(new VersusLevel(starter));
+        registry.register(new VersusLevel(starter, publisher));
         registry.register(new ShowBoard(publisher));
         registry.register(new ListMoves(publisher));
         registry.register(new MoveVehicle(publisher));
@@ -67,7 +67,7 @@ public class Main {
 
         String welcome = "Rush Hour - pályaméret: " + config.getBoardSize() + "x" + config.getBoardSize();
         String hint = "Add meg a neved (name <játékosnév>), majd válassz: load <pálya> vagy "
-                + "versus <pálya> (Player vs AI).";
+                + "versus (Player vs AI; választható pályával: versus <pálya>).";
         publisher.publish(new GameEvent(GameEventType.GAME_STARTED, welcome + "\n" + hint));
 
         new GameEngine(state, registry, publisher, new Scanner(System.in),

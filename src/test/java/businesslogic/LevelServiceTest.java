@@ -58,7 +58,7 @@ class LevelServiceTest {
     void defaultServiceLoadsTheBundledLevels() throws Exception {
         LevelService bundled = LevelService.createDefault();
 
-        assertEquals(6, bundled.getLevelNames().size());
+        assertEquals(8, bundled.getLevelNames().size());
         assertEquals(6, bundled.loadLevel("beginner").getBoardSize());
     }
 

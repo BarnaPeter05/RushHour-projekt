@@ -43,7 +43,7 @@ public class MoveVehicle extends Command {
 
         publisher.publish(new GameEvent(GameEventType.MOVE_DONE,
                 "Lépés: " + id + " " + direction + " " + steps + " (összesen: " + service.getMoveCount() + ")\n"
-                        + service.getBoard()));
+                        + service.getBoardDisplay()));
 
         if (state.getAiOpponent() != null && !service.isSolved(AiOpponent.HUMAN_TARGET)) {
             Move aiMove = state.getAiOpponent().playNextMove();
@@ -52,7 +52,7 @@ public class MoveVehicle extends Command {
                     "AI lépése: " + aiMove.getVehicleId() + " " + aiMove.getDirection() + " "
                             + aiMove.getSteps() + " (AI lépések: "
                             + state.getAiOpponent().getMoveCount() + ", összesen: " + aiService.getMoveCount() + ")\n"
-                            + aiService.getBoard()));
+                            + aiService.getBoardDisplay()));
         }
     }
 }

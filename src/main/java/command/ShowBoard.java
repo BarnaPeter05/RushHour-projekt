@@ -26,7 +26,7 @@ public class ShowBoard extends Command {
                 ? service.describeGoal()
                 : "Te: A autó kijárata. AI: B autó kijárata. AI-lépések: "
                         + state.getAiOpponent().getMoveCount();
-        publisher.publish(new GameEvent(GameEventType.INFO, service.getBoard()
+        publisher.publish(new GameEvent(GameEventType.INFO, service.getBoardDisplay()
                 + "\nLépések: " + service.getMoveCount() + "\n" + goal));
     }
 }

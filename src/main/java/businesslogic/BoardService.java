@@ -40,6 +40,14 @@ public class BoardService {
         return board;
     }
 
+    public String getBoardDisplay() {
+        Set<Character> hiddenVehicles = new HashSet<>(exitedTargets);
+        if (!board.hasExplicitTargetExits() && isSolved()) {
+            hiddenVehicles.add(board.getRedCar().getId());
+        }
+        return board.render(hiddenVehicles);
+    }
+
     /** Eddig megtett lépések száma (egy csúsztatás egy lépés, a távolságtól függetlenül). */
     public int getMoveCount() {
         return moveCount;

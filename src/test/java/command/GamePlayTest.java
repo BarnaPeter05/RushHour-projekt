@@ -1,6 +1,7 @@
 package command;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import businesslogic.AiOpponent;
@@ -39,7 +40,7 @@ class GamePlayTest extends CommandTestBase {
         registry.register(new SetName(publisher));
         registry.register(new ListLevels(levelService, publisher));
         registry.register(new LoadLevel(starter));
-        registry.register(new VersusLevel(starter));
+        registry.register(new VersusLevel(starter, publisher));
         registry.register(new ShowBoard(publisher));
         registry.register(new ListMoves(publisher));
         registry.register(new MoveVehicle(publisher));
@@ -109,15 +110,41 @@ class GamePlayTest extends CommandTestBase {
                 ". . . . . .",
                 ". . B B . .",
                 "E E . . . .");
-        LevelService versusLevels = new LevelService(new FakeLevelSource(Map.of("versus", map)), new MapParser(6),
+        LevelService versusLevels = new LevelService(new FakeLevelSource(        Map.of("versus-easy", map)), new MapParser(6),
                 List.of(new ExitRowValidator(2), new NotSolvedValidator()));
         LevelStarter starter = new LevelStarter(versusLevels, publisher);
-        play("name Anna\nversus versus\nmove A right 6\nexit\n", starter);
+        play("name Anna\nversus easy\nmove A right 6\nexit\n", starter);
 
         assertEquals(GamePhase.SOLVED, state.getPhase());
         assertEquals(1, state.getBoardService().getMoveCount());
         assertTrue(anyMessageContains(GameEventType.GAME_ENDED, "Gratulálok, Anna!"));
         assertEquals(0, state.getAiOpponent().getMoveCount());
+        assertTrue(state.getBoardService().getBoardDisplay().contains("B"));
+        assertTrue(state.getBoardService().getBoardDisplay().indexOf('A') < 0);
+    }
+
+    @Test
+    void versusWithoutDifficultyShowsAvailableOptions() {
+        LevelStarter starter = new LevelStarter(LevelService.createDefault(), publisher);
+        play("name Anna\nversus\nexit\n", starter);
+
+        assertEquals(GamePhase.MENU, state.getPhase());
+        assertTrue(anyMessageContains(GameEventType.INFO, "versus easy"));
+        assertTrue(anyMessageContains(GameEventType.INFO, "versus medium"));
+        assertTrue(anyMessageContains(GameEventType.INFO, "versus hard"));
+    }
+
+    @Test
+    void eachVersusDifficultyLoadsItsOwnLevel() {
+        LevelStarter starter = new LevelStarter(LevelService.createDefault(), publisher);
+        play("name Anna\nversus hard\nexit\n", starter);
+
+        assertEquals(GamePhase.PLAYING, state.getPhase());
+        assertEquals("versus-hard", state.getLevelName());
+        assertTrue(state.getBoardService().getBoard().isTarget('A'));
+        assertTrue(state.getBoardService().getBoard().isTarget('B'));
+        assertNotNull(state.getAiOpponent());
+        assertEquals(8, state.getBoardService().getBoard().getVehicles().size());
     }
 
     @Test

@@ -26,6 +26,9 @@ public class RandomAiStrategy implements AiStrategy {
         Collections.shuffle(vehicles, random);
         List<Move> legalMoves = boardService.determinePossibleMoves();
         for (Vehicle vehicle : vehicles) {
+            if (vehicle.getId() == humanTarget) {
+                continue;
+            }
             List<Move> vehicleMoves = legalMoves.stream()
                     .filter(move -> move.getVehicleId() == vehicle.getId())
                     .filter(move -> !boardService.isWinningMove(move, humanTarget))

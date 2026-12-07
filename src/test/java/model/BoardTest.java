@@ -133,4 +133,21 @@ class BoardTest {
         assertTrue(lines[3].endsWith(">"));
         assertFalse(lines[1].endsWith(">"));
     }
+
+    @Test
+    void toStringKeepsLeftExitArrowOutsideAnAlignedGrid() {
+        Board board = Board.builder().withBoardSize(6)
+                .withTarget('A', Direction.RIGHT, 2)
+                .withTarget('B', Direction.LEFT, 4)
+                .addVehicle(new Vehicle('A', new Position(2, 0), 2, Orientation.HORIZONTAL))
+                .addVehicle(new Vehicle('B', new Position(4, 4), 2, Orientation.HORIZONTAL))
+                .build();
+
+        String[] lines = board.toString().split("\n");
+
+        assertEquals('<', lines[5].charAt(3));
+        assertEquals('A', lines[3].charAt(6));
+        assertEquals('.', lines[1].charAt(6));
+        assertTrue(lines[3].endsWith(">"));
+    }
 }

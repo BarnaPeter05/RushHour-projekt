@@ -1,0 +1,10 @@
+# Rush Hour Player vs AI - hard
+# target A RIGHT 2
+# target B LEFT 4
+# A a játékos célautója, B az AI célautója.
+. . . . G G
+. . H H E E
+A A . . . C
+. . D . . C
+. . D J B B
+. . . J . .
