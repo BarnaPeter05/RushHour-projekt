@@ -14,6 +14,9 @@ public class ExitRowValidator implements MapValidatorInterface {
 
     @Override
     public void validate(Board board) throws MapValidationException {
+        if (board.hasExplicitTargetExits()) {
+            return;
+        }
         int redRow = board.getRedCar().getPosition().getRow();
         if (redRow != exitRow) {
             throw new MapValidationException("A piros autónak a(z) " + exitRow

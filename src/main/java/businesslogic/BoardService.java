@@ -1,7 +1,9 @@
 package businesslogic;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import model.Board;
 import model.Direction;
 import model.Move;
@@ -17,6 +19,7 @@ public class BoardService {
 
     private Board board;
     private int moveCount = 0;
+    private final Set<Character> exitedTargets = new HashSet<>();
 
     public BoardService(Board board) {
         this(board, 0);
@@ -48,6 +51,15 @@ public class BoardService {
         return red.getPosition().getCol() + red.getLength() - 1 == board.getBoardSize() - 1;
     }
 
+    public boolean isSolved(char targetId) {
+        return exitedTargets.contains(targetId);
+    }
+
+    public boolean isWinningMove(Move move, char targetId) {
+        return move != null && move.getVehicleId() == targetId
+                && board.isTarget(targetId) && isExitMove(move);
+    }
+
     /**
      * Minden szabályos csúsztatás: minden jármű a saját tengelye mentén, minden irányban 1, 2, ... mezőt,
      * amíg a pálya széle vagy másik jármű útját nem állja.
@@ -55,11 +67,22 @@ public class BoardService {
     public List<Move> determinePossibleMoves() {
         List<Move> moves = new ArrayList<>();
         for (Vehicle vehicle : board.getVehicles()) {
+            if (exitedTargets.contains(vehicle.getId())) {
+                continue;
+            }
             for (Direction direction : directionsOf(vehicle)) {
                 int steps = 1;
                 while (canSlide(vehicle, direction, steps)) {
                     moves.add(new Move(vehicle.getId(), direction, steps));
                     steps++;
+                }
+                if (board.hasExplicitTargetExits() && board.isTarget(vehicle.getId())
+                        && board.getTargetExit(vehicle.getId()).direction() == direction) {
+                    int exitSteps = stepsToExit(vehicle, direction);
+                    Move exitMove = new Move(vehicle.getId(), direction, exitSteps);
+                    if (canExit(vehicle, direction, exitSteps)) {
+                        moves.add(exitMove);
+                    }
                 }
             }
         }
@@ -80,7 +103,11 @@ public class BoardService {
         if (!determinePossibleMoves().contains(move)) {
             throw new IllegalArgumentException("Szabálytalan lépés: " + move);
         }
-        board = board.withVehicle(vehicle.moved(move.getDirection(), move.getSteps()));
+        if (isExitMove(move)) {
+            exitedTargets.add(vehicle.getId());
+        } else {
+            board = board.withVehicle(vehicle.moved(move.getDirection(), move.getSteps()));
+        }
         moveCount++;
     }
 
@@ -150,6 +177,41 @@ public class BoardService {
         for (Position cell : vehicle.moved(direction, steps).getCells()) {
             if (!isFree(cell) && !ownCells.contains(cell)) {
                 return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isExitMove(Move move) {
+        Vehicle vehicle = board.findVehicle(move.getVehicleId()).orElse(null);
+        if (vehicle == null || !board.isTarget(vehicle.getId())) {
+            return false;
+        }
+        Direction exitDirection = board.getTargetExit(vehicle.getId()).direction();
+        return move.getDirection() == exitDirection
+                && move.getSteps() == stepsToExit(vehicle, exitDirection)
+                && canExit(vehicle, exitDirection, move.getSteps());
+    }
+
+    private int stepsToExit(Vehicle vehicle, Direction direction) {
+        return switch (direction) {
+            case RIGHT -> board.getBoardSize() - vehicle.getPosition().getCol();
+            case LEFT -> vehicle.getPosition().getCol() + vehicle.getLength();
+            case DOWN -> board.getBoardSize() - vehicle.getPosition().getRow();
+            case UP -> vehicle.getPosition().getRow() + vehicle.getLength();
+        };
+    }
+
+    private boolean canExit(Vehicle vehicle, Direction direction, int steps) {
+        List<Position> ownCells = vehicle.getCells();
+        for (int step = 1; step <= steps; step++) {
+            for (Position cell : vehicle.moved(direction, step).getCells()) {
+                if (ownCells.contains(cell) || !fits(cell)) {
+                    continue;
+                }
+                if (!isFree(cell)) {
+                    return false;
+                }
             }
         }
         return true;

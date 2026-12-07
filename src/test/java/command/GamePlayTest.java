@@ -3,17 +3,37 @@ package command;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import businesslogic.AiOpponent;
+import businesslogic.AiStrategy;
+import businesslogic.BoardService;
+import businesslogic.LevelService;
+import businesslogic.map.parser.MapParser;
+import businesslogic.map.validation.ExitRowValidator;
+import businesslogic.map.validation.NotSolvedValidator;
 import event.GameEventType;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Scanner;
+import model.Board;
+import model.Direction;
 import model.GamePhase;
+import model.Move;
+import model.Orientation;
+import model.Position;
+import model.Vehicle;
 import org.junit.jupiter.api.Test;
 import testsupport.CommandTestBase;
+import testsupport.FakeLevelSource;
 
 /** Teljes játékmenetek a GameEngine-en át, ugyanazzal a parancskészlettel, mint a Main-ben. */
 class GamePlayTest extends CommandTestBase {
 
     private void play(String script) {
-        LevelStarter starter = new LevelStarter(levelService, publisher);
+        play(script, new LevelStarter(levelService, publisher));
+    }
+
+    private void play(String script, LevelStarter starter) {
         CommandRegistry registry = new CommandRegistry();
         registry.register(new Help(publisher, registry::getCommands));
         registry.register(new SetName(publisher));
@@ -80,20 +100,56 @@ class GamePlayTest extends CommandTestBase {
 
     @Test
     void playerWinsVersusWhenSolvingBeforeTheAi() {
-        play("name Anna\nversus sample\nmove B down 2\nmove X right 4\nexit\n");
+        List<String> map = List.of(
+                "# target A RIGHT 2",
+                "# target B LEFT 4",
+                ". C C . . .",
+                ". . . . . .",
+                "A A . . . .",
+                ". . . . . .",
+                ". . B B . .",
+                "E E . . . .");
+        LevelService versusLevels = new LevelService(new FakeLevelSource(Map.of("versus", map)), new MapParser(6),
+                List.of(new ExitRowValidator(2), new NotSolvedValidator()));
+        LevelStarter starter = new LevelStarter(versusLevels, publisher);
+        play("name Anna\nversus versus\nmove A right 6\nexit\n", starter);
 
         assertEquals(GamePhase.SOLVED, state.getPhase());
-        assertEquals(2, state.getBoardService().getMoveCount());
+        assertEquals(1, state.getBoardService().getMoveCount());
         assertTrue(anyMessageContains(GameEventType.GAME_ENDED, "Gratulálok, Anna!"));
-        assertEquals(1, state.getAiOpponent().getBoardService().getMoveCount());
+        assertEquals(0, state.getAiOpponent().getMoveCount());
     }
 
     @Test
     void aiWinsVersusWhenThePlayerDoesNotSolveInTime() {
-        play("name Anna\nversus sample\nmove E right 1\nmove B down 2\nexit\n");
+        Board board = Board.builder().withBoardSize(6)
+                .withTarget('A', Direction.RIGHT, 2)
+                .withTarget('B', Direction.LEFT, 4)
+                .addVehicle(new Vehicle('A', new Position(2, 0), 2, Orientation.HORIZONTAL))
+                .addVehicle(new Vehicle('B', new Position(4, 2), 2, Orientation.HORIZONTAL))
+                .build();
+        BoardService service = new BoardService(board);
+        AiStrategy strategy = (boardService, aiTarget, humanTarget) ->
+                Optional.of(new Move(aiTarget, Direction.LEFT, 4));
+        AiOpponent opponent = new AiOpponent(service, strategy);
+        opponent.playNextMove();
+        GameStateBuilder.start(state, service, opponent);
+        CommandRegistry registry = new CommandRegistry();
+        registry.register(new Exit());
+        new GameEngine(state, registry, publisher, new Scanner("exit\n")).run();
 
         assertEquals(GamePhase.SOLVED, state.getPhase());
         assertTrue(anyMessageContains(GameEventType.GAME_ENDED, "Az AI nyert"));
         assertTrue(state.getAiOpponent().isSolved());
+    }
+
+    private static final class GameStateBuilder {
+        private static void start(model.GameState state, BoardService service, AiOpponent opponent) {
+            state.setPlayerName("Anna");
+            state.setLevelName("versus");
+            state.setBoardService(service);
+            state.setAiOpponent(opponent);
+            state.setPhase(GamePhase.PLAYING);
+        }
     }
 }

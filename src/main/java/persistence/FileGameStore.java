@@ -2,6 +2,7 @@ package persistence;
 
 import businesslogic.BoardService;
 import businesslogic.AiOpponent;
+import businesslogic.RandomAiStrategy;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -14,17 +15,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.Random;
 import model.Board;
+import model.Direction;
 import model.GamePhase;
 import model.GameState;
 import model.Orientation;
 import model.Position;
+import model.TargetExit;
 import model.Vehicle;
 
 /** Stores the current board and move count in a UTF-8 properties file. */
 public class FileGameStore implements GameStore {
 
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private final Path file;
 
     public FileGameStore(Path file) {
@@ -48,12 +52,10 @@ public class FileGameStore implements GameStore {
         properties.setProperty("playerName", state.getPlayerName());
         properties.setProperty("levelName", state.getLevelName());
         properties.setProperty("moveCount", Integer.toString(state.getBoardService().getMoveCount()));
-        saveBoard(properties, board, "");
+        saveBoard(properties, board);
         properties.setProperty("versus", Boolean.toString(state.getAiOpponent() != null));
         if (state.getAiOpponent() != null) {
-            BoardService aiService = state.getAiOpponent().getBoardService();
-            saveBoard(properties, aiService.getBoard(), "ai.");
-            properties.setProperty("ai.moveCount", Integer.toString(aiService.getMoveCount()));
+            properties.setProperty("ai.moveCount", Integer.toString(state.getAiOpponent().getMoveCount()));
         }
 
         Path parent = file.getParent();
@@ -85,7 +87,8 @@ public class FileGameStore implements GameStore {
         }
 
         try {
-            if (!VERSION.equals(required(properties, "version"))) {
+            String version = required(properties, "version");
+            if (!VERSION.equals(version) && !"1".equals(version)) {
                 throw new IOException("Nem támogatott mentésverzió.");
             }
             String playerName = required(properties, "playerName");
@@ -94,14 +97,21 @@ public class FileGameStore implements GameStore {
             GameState state = new GameState();
             state.setPlayerName(playerName);
             state.setLevelName(levelName);
-            state.setBoardService(new BoardService(loadBoard(properties, ""), moveCount));
+            state.setBoardService(new BoardService(loadBoard(properties), moveCount));
             String versusValue = properties.getProperty("versus", "false");
             if (!"true".equalsIgnoreCase(versusValue) && !"false".equalsIgnoreCase(versusValue)) {
                 throw new IOException("Hibás játékmód a mentésben.");
             }
             if (Boolean.parseBoolean(versusValue)) {
+                if (!state.getBoardService().getBoard().isTarget(AiOpponent.HUMAN_TARGET)
+                        || !state.getBoardService().getBoard().isTarget(AiOpponent.AI_TARGET)) {
+                    throw new IOException("A régi AI-mentés nem folytatható; kezdj új Player vs AI játékot.");
+                }
                 int aiMoveCount = nonNegativeInteger(properties, "ai.moveCount");
-                state.setAiOpponent(new AiOpponent(loadBoard(properties, "ai."), aiMoveCount));
+                BoardService boardService = state.getBoardService();
+                AiOpponent opponent = new AiOpponent(boardService, new RandomAiStrategy(new Random()));
+                opponent.setMoveCount(aiMoveCount);
+                state.setAiOpponent(opponent);
             }
             state.setPhase(GamePhase.PLAYING);
             return Optional.of(state);
@@ -110,25 +120,50 @@ public class FileGameStore implements GameStore {
         }
     }
 
-    private static void saveBoard(Properties properties, Board board, String prefix) {
-        properties.setProperty(prefix + "boardSize", Integer.toString(board.getBoardSize()));
-        properties.setProperty(prefix + "vehicle.count", Integer.toString(board.getVehicles().size()));
+    private static void saveBoard(Properties properties, Board board) {
+        properties.setProperty("boardSize", Integer.toString(board.getBoardSize()));
+        properties.setProperty("vehicle.count", Integer.toString(board.getVehicles().size()));
         for (int i = 0; i < board.getVehicles().size(); i++) {
             Vehicle vehicle = board.getVehicles().get(i);
-            properties.setProperty(prefix + "vehicle." + i, vehicle.getId() + ","
+            properties.setProperty("vehicle." + i, vehicle.getId() + ","
                     + vehicle.getPosition().getRow() + "," + vehicle.getPosition().getCol() + ","
                     + vehicle.getLength() + "," + vehicle.getOrientation());
         }
+        properties.setProperty("target.count",
+                Integer.toString(board.hasExplicitTargetExits() ? board.getTargetExits().size() : 0));
+        int targetIndex = 0;
+        for (java.util.Map.Entry<Character, TargetExit> target : board.getTargetExits().entrySet()) {
+            TargetExit exit = target.getValue();
+            properties.setProperty("target." + targetIndex++, target.getKey() + ","
+                    + exit.direction() + "," + exit.coordinate());
+        }
     }
 
-    private static Board loadBoard(Properties properties, String prefix) throws IOException {
-        int boardSize = positiveInteger(properties, prefix + "boardSize");
-        int vehicleCount = positiveInteger(properties, prefix + "vehicle.count");
+    private static Board loadBoard(Properties properties) throws IOException {
+        int boardSize = positiveInteger(properties, "boardSize");
+        int vehicleCount = positiveInteger(properties, "vehicle.count");
         List<Vehicle> vehicles = new ArrayList<>();
         for (int i = 0; i < vehicleCount; i++) {
-            vehicles.add(parseVehicle(required(properties, prefix + "vehicle." + i)));
+            vehicles.add(parseVehicle(required(properties, "vehicle." + i)));
         }
-        return Board.builder().withBoardSize(boardSize).withVehicles(vehicles).build();
+        Board.Builder builder = Board.builder().withBoardSize(boardSize).withVehicles(vehicles);
+        String targetCountValue = properties.getProperty("target.count");
+        if (targetCountValue != null) {
+            int targetCount = nonNegativeInteger(properties, "target.count");
+            for (int i = 0; i < targetCount; i++) {
+                String[] parts = required(properties, "target." + i).split(",", -1);
+                if (parts.length != 3 || parts[0].length() != 1) {
+                    throw new IOException("Hibás célkijárat-adat a mentésben.");
+                }
+                try {
+                    builder.withTarget(parts[0].charAt(0), Direction.valueOf(parts[1]),
+                            Integer.parseInt(parts[2]));
+                } catch (IllegalArgumentException e) {
+                    throw new IOException("Hibás célkijárat-adat a mentésben.", e);
+                }
+            }
+        }
+        return builder.build();
     }
 
     private static Vehicle parseVehicle(String value) throws IOException {

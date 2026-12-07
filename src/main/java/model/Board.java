@@ -4,7 +4,9 @@ import config.GameConfig;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -18,10 +20,14 @@ public final class Board {
 
     private final int boardSize;
     private final List<Vehicle> vehicles;
+    private final Map<Character, TargetExit> targetExits;
+    private final boolean explicitTargetExits;
 
     private Board(Builder builder) {
         this.boardSize = builder.boardSize;
         this.vehicles = List.copyOf(builder.vehicles);
+        this.targetExits = Map.copyOf(builder.targetExits);
+        this.explicitTargetExits = builder.explicitTargetExits;
     }
 
     public static Builder builder() {
@@ -51,6 +57,26 @@ public final class Board {
         return findVehicle(GameConfig.getInstance().getRedCarId()).orElseThrow();
     }
 
+    public boolean isTarget(char id) {
+        return targetExits.containsKey(id);
+    }
+
+    public Map<Character, TargetExit> getTargetExits() {
+        return targetExits;
+    }
+
+    public boolean hasExplicitTargetExits() {
+        return explicitTargetExits;
+    }
+
+    public TargetExit getTargetExit(char id) {
+        TargetExit exit = targetExits.get(id);
+        if (exit == null) {
+            throw new IllegalArgumentException("A(z) " + id + " jármű nem célautó.");
+        }
+        return exit;
+    }
+
     /** Új Board, amelyben az azonos azonosítójú jármű le van cserélve. A régi Board változatlan marad. */
     public Board withVehicle(Vehicle replacement) {
         List<Vehicle> updated = new ArrayList<>();
@@ -66,7 +92,10 @@ public final class Board {
         if (!replaced) {
             throw new IllegalArgumentException("Nincs ilyen jármű: " + replacement.getId());
         }
-        return builder().withBoardSize(boardSize).withVehicles(updated).build();
+        Builder builder = builder().withBoardSize(boardSize).withVehicles(updated);
+        builder.targetExits = new LinkedHashMap<>(targetExits);
+        builder.explicitTargetExits = explicitTargetExits;
+        return builder.build();
     }
 
     @Override
@@ -78,12 +107,14 @@ public final class Board {
             return false;
         }
         Board board = (Board) o;
-        return boardSize == board.boardSize && vehicles.equals(board.vehicles);
+        return boardSize == board.boardSize && explicitTargetExits == board.explicitTargetExits
+                && vehicles.equals(board.vehicles) && targetExits.equals(board.targetExits);
     }
 
     @Override
     public int hashCode() {
-        return 31 * boardSize + vehicles.hashCode();
+        return 31 * (31 * (31 * boardSize + vehicles.hashCode()) + targetExits.hashCode())
+                + Boolean.hashCode(explicitTargetExits);
     }
 
     /** Szöveges rajz: a járművek az azonosítójukkal, az üres mező ponttal jelenik meg, a kijárat a &gt; jel. */
@@ -98,17 +129,19 @@ public final class Board {
                 grid[cell.getRow()][cell.getCol()] = vehicle.getId();
             }
         }
-        int exitRow = getRedCar().getPosition().getRow();
         StringBuilder sb = new StringBuilder("   ");
         for (int col = 0; col < boardSize; col++) {
             sb.append(String.format("%2d", col));
         }
         for (int row = 0; row < boardSize; row++) {
             StringBuilder line = new StringBuilder(String.format("%2d ", row));
+            if (hasExitAt(Direction.LEFT, row)) {
+                line.append("< ");
+            }
             for (int col = 0; col < boardSize; col++) {
                 line.append(' ').append(grid[row][col]);
             }
-            if (row == exitRow) {
+            if (hasExitAt(Direction.RIGHT, row)) {
                 line.append(" >");
             }
             sb.append('\n').append(line);
@@ -116,10 +149,17 @@ public final class Board {
         return sb.toString();
     }
 
+    private boolean hasExitAt(Direction direction, int coordinate) {
+        return targetExits.values().stream()
+                .anyMatch(exit -> exit.direction() == direction && exit.coordinate() == coordinate);
+    }
+
     public static final class Builder {
 
         private int boardSize;
         private List<Vehicle> vehicles = new ArrayList<>();
+        private Map<Character, TargetExit> targetExits = new LinkedHashMap<>();
+        private boolean explicitTargetExits;
 
         public Builder withBoardSize(int boardSize) {
             this.boardSize = boardSize;
@@ -128,6 +168,17 @@ public final class Board {
 
         public Builder withVehicles(List<Vehicle> vehicles) {
             this.vehicles = vehicles == null ? null : new ArrayList<>(vehicles);
+            return this;
+        }
+
+        public Builder withTarget(char id, Direction direction, int coordinate) {
+            if (targetExits == null) {
+                targetExits = new LinkedHashMap<>();
+            }
+            if (targetExits.putIfAbsent(id, new TargetExit(direction, coordinate)) != null) {
+                throw new IllegalStateException("Kétszer megadott célautó: " + id);
+            }
+            explicitTargetExits = true;
             return this;
         }
 
@@ -144,19 +195,32 @@ public final class Board {
             if (boardSize <= 0) {
                 throw new IllegalStateException("A pályaméret pozitív kell legyen.");
             }
-            if (vehicles == null) {
-                throw new IllegalStateException("A járművek listája nem lehet null.");
+            if (vehicles == null || targetExits == null) {
+                throw new IllegalStateException("A járművek és célkijáratok listája nem lehet null.");
             }
+            addDefaultTargetIfNeeded();
             validateVehicles();
+            validateTargets();
             return new Board(this);
         }
 
-        private void validateVehicles() {
+        private void addDefaultTargetIfNeeded() {
+            if (!targetExits.isEmpty()) {
+                return;
+            }
             char redId = GameConfig.getInstance().getRedCarId();
+            Vehicle red = vehicles.stream().filter(vehicle -> vehicle.getId() == redId).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Nincs piros autó (" + redId + ")."));
+            targetExits.put(redId, new TargetExit(Direction.RIGHT, red.getPosition().getRow()));
+        }
+
+        private void validateVehicles() {
             Set<Character> ids = new HashSet<>();
             Set<Position> occupied = new HashSet<>();
-            Vehicle red = null;
             for (Vehicle vehicle : vehicles) {
+                if (vehicle == null) {
+                    throw new IllegalStateException("A jármű nem lehet null.");
+                }
                 if (!ids.add(vehicle.getId())) {
                     throw new IllegalStateException("Kétszer szereplő azonosító: " + vehicle.getId());
                 }
@@ -169,15 +233,24 @@ public final class Board {
                         throw new IllegalStateException("Ütköző járművek a(z) " + cell + " mezőn.");
                     }
                 }
-                if (vehicle.getId() == redId) {
-                    red = vehicle;
+            }
+        }
+
+        private void validateTargets() {
+            for (Map.Entry<Character, TargetExit> entry : targetExits.entrySet()) {
+                Vehicle target = vehicles.stream().filter(vehicle -> vehicle.getId() == entry.getKey())
+                        .findFirst().orElseThrow(
+                                () -> new IllegalStateException("Hiányzó célautó: " + entry.getKey()));
+                TargetExit exit = entry.getValue();
+                if ((target.getOrientation() == Orientation.HORIZONTAL) != exit.isHorizontal()) {
+                    throw new IllegalStateException("A célautó iránya nem egyezik a kijárat irányával: "
+                            + target.getId());
                 }
-            }
-            if (red == null) {
-                throw new IllegalStateException("Nincs piros autó (" + redId + ").");
-            }
-            if (red.getOrientation() != Orientation.HORIZONTAL) {
-                throw new IllegalStateException("A piros autónak vízszintesnek kell lennie.");
+                int lane = exit.isHorizontal()
+                        ? target.getPosition().getRow() : target.getPosition().getCol();
+                if (lane != exit.coordinate() || exit.coordinate() >= boardSize) {
+                    throw new IllegalStateException("A célautó nincs a saját kijárata vonalában: " + target.getId());
+                }
             }
         }
     }

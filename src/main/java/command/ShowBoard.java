@@ -22,7 +22,11 @@ public class ShowBoard extends Command {
     @Override
     public void apply(GameState state, Matcher matcher) {
         BoardService service = state.getBoardService();
+        String goal = state.getAiOpponent() == null
+                ? service.describeGoal()
+                : "Te: A autó kijárata. AI: B autó kijárata. AI-lépések: "
+                        + state.getAiOpponent().getMoveCount();
         publisher.publish(new GameEvent(GameEventType.INFO, service.getBoard()
-                + "\nLépések: " + service.getMoveCount() + "\n" + service.describeGoal()));
+                + "\nLépések: " + service.getMoveCount() + "\n" + goal));
     }
 }

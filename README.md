@@ -33,10 +33,12 @@ Folyamatban lévő játék mentése: írd be a `save` parancsot. A `resume` para
 folytathatod a legutóbb elmentett pályát, járműállást és lépésszámot. A mentés a
 `rush-hour-save.properties` fájlba kerül a program indítási mappájában.
 
-Player vs AI mód: a neved megadása után használd a `versus <pálya>` parancsot. Minden saját lépésed
-után az AI is lép a saját tábláján; az AI a legrövidebb megoldást használja. Ha ugyanannyi lépésből
-oldjátok meg, te nyersz, mert a te lépésed kerül sorra előbb. A `restart` új versenyt indít ugyanazon
-a pályán, a `save` / `resume` pedig a verseny állását is megőrzi.
+Player vs AI mód: a neved megadása után használd a `versus <pálya>` parancsot. Külön versenypályán
+az A autó a tiéd, a B autó az AI-é; a pályafájl fejlécében `# target A RIGHT 2` és
+`# target B LEFT 4` sorok írják le az autókat és kijárataikat (az utolsó szám a 0-tól indexelt sor
+vagy oszlop). Te lépsz először, majd minden sikeres lépés után az AI egy szabályos lépést választ egy
+véletlenszerűen kiválasztott járművel. A célautók csak a saját kijáratukon hagyhatják el a táblát.
+A `restart` új versenyt indít ugyanazon a pályán, a `save` / `resume` pedig a verseny állását is megőrzi.
 
 A JaCoCo kizárásai: `Main`, `model`, `config`, `event`. A 80%-ot a `businesslogic`, a `command` és a
 `persistence` tesztjeinek kell hozniuk.

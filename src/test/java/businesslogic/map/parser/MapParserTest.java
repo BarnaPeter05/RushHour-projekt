@@ -7,6 +7,7 @@ import businesslogic.exception.MapParserException;
 import java.util.List;
 import java.util.Set;
 import model.Board;
+import model.Direction;
 import model.Orientation;
 import model.Position;
 import model.Vehicle;
@@ -95,5 +96,23 @@ class MapParserTest {
         List<String> rows = rows("A A . . . .", EMPTY_ROW);
 
         assertThrows(MapParserException.class, () -> parser.parseMap(rows));
+    }
+
+    @Test
+    void parsesTargetCarsAndTheirIndependentExits() {
+        Board board = parser.parseMap(List.of(
+                "# target A RIGHT 2",
+                "# target B LEFT 4",
+                ". . . . . .",
+                ". . . . . .",
+                "A A . . . .",
+                ". . . . . .",
+                ". . B B . .",
+                ". . . . . ."));
+
+        assertEquals(Direction.RIGHT, board.getTargetExit('A').direction());
+        assertEquals(2, board.getTargetExit('A').coordinate());
+        assertEquals(Direction.LEFT, board.getTargetExit('B').direction());
+        assertEquals(4, board.getTargetExit('B').coordinate());
     }
 }

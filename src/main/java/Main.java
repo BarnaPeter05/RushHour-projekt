@@ -66,7 +66,8 @@ public class Main {
         registry.register(new Exit());
 
         String welcome = "Rush Hour - pályaméret: " + config.getBoardSize() + "x" + config.getBoardSize();
-        String hint = "Kezdéshez add meg a neved (name <játékosnév>), majd tölts be egy pályát (load <pálya>).";
+        String hint = "Add meg a neved (name <játékosnév>), majd válassz: load <pálya> vagy "
+                + "versus <pálya> (Player vs AI).";
         publisher.publish(new GameEvent(GameEventType.GAME_STARTED, welcome + "\n" + hint));
 
         new GameEngine(state, registry, publisher, new Scanner(System.in),

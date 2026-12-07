@@ -7,13 +7,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import businesslogic.BoardService;
 import businesslogic.AiOpponent;
+import businesslogic.RandomAiStrategy;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Random;
 import model.GamePhase;
 import model.GameState;
 import model.Direction;
 import model.Move;
+import model.Board;
+import model.Orientation;
+import model.Position;
+import model.Vehicle;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import testsupport.SampleBoards;
@@ -73,8 +79,14 @@ class FileGameStoreTest {
     void savesAndRestoresVersusMatchProgress() throws IOException {
         FileGameStore store = new FileGameStore(temporaryDirectory.resolve("versus.properties"));
         GameState state = new GameState();
-        BoardService player = new BoardService(SampleBoards.sampleBoard());
-        AiOpponent opponent = new AiOpponent(SampleBoards.sampleBoard());
+        Board board = Board.builder().withBoardSize(6)
+                .withTarget('A', Direction.RIGHT, 2)
+                .withTarget('B', Direction.LEFT, 4)
+                .addVehicle(new Vehicle('A', new Position(2, 0), 2, Orientation.HORIZONTAL))
+                .addVehicle(new Vehicle('B', new Position(4, 2), 2, Orientation.HORIZONTAL))
+                .build();
+        BoardService player = new BoardService(board);
+        AiOpponent opponent = new AiOpponent(player, new RandomAiStrategy(new Random(1)));
         opponent.playNextMove();
         state.setPlayerName("Anna");
         state.setLevelName("sample");
@@ -86,8 +98,8 @@ class FileGameStoreTest {
         GameState restored = store.load().orElseThrow();
 
         assertEquals(player.getBoard(), restored.getBoardService().getBoard());
-        assertEquals(opponent.getBoardService().getBoard(), restored.getAiOpponent().getBoardService().getBoard());
-        assertEquals(1, restored.getAiOpponent().getBoardService().getMoveCount());
+        assertEquals(player.getBoard(), restored.getAiOpponent().getBoardService().getBoard());
+        assertEquals(1, restored.getAiOpponent().getMoveCount());
         assertFalse(restored.getAiOpponent().isSolved());
     }
 }

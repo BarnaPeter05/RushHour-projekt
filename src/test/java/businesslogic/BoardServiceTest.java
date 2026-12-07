@@ -181,4 +181,23 @@ class BoardServiceTest {
         assertEquals(List.of('B', 'D'), service.findBlockingVehicles());
         assertTrue(service.describeGoal().contains("Útban áll: B, D."));
     }
+
+    @Test
+    void explicitTargetCanOnlyWinByLeavingThroughItsOwnExit() {
+        Board board = Board.builder().withBoardSize(6)
+                .withTarget('A', Direction.RIGHT, 2)
+                .withTarget('B', Direction.LEFT, 4)
+                .addVehicle(new Vehicle('A', new Position(2, 0), 2, Orientation.HORIZONTAL))
+                .addVehicle(new Vehicle('B', new Position(4, 2), 2, Orientation.HORIZONTAL))
+                .build();
+        BoardService service = new BoardService(board);
+
+        assertTrue(service.determinePossibleMoves().contains(new Move('A', Direction.RIGHT, 6)));
+        assertTrue(service.determinePossibleMoves().contains(new Move('B', Direction.LEFT, 4)));
+        service.doMove(new Move('A', Direction.RIGHT, 6));
+
+        assertTrue(service.isSolved('A'));
+        assertFalse(service.isSolved('B'));
+        assertThrows(IllegalArgumentException.class, () -> service.doMove(new Move('B', Direction.RIGHT, 4)));
+    }
 }

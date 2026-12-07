@@ -37,13 +37,23 @@ public class LevelStarter {
         Board board = loadBoard(levelName);
         BoardService service = new BoardService(board);
         state.setBoardService(service);
-        state.setAiOpponent(versus ? new AiOpponent(board) : null);
+        if (versus) {
+            if (!board.isTarget(AiOpponent.HUMAN_TARGET) || !board.isTarget(AiOpponent.AI_TARGET)) {
+                throw new IllegalArgumentException("A Player vs AI pályán A és B célautót, mindkettőhöz "
+                        + "saját kijárattal kell megadni.");
+            }
+            state.setAiOpponent(AiOpponent.random(service));
+        } else {
+            state.setAiOpponent(null);
+        }
         state.setLevelName(levelName);
         state.setPhase(GamePhase.PLAYING);
-        String message = "Pálya betöltve: " + levelName + "\n" + board + "\n" + service.describeGoal();
+        String message = "Pálya betöltve: " + levelName + "\n" + board;
         if (versus) {
-            message += "\nPlayer vs AI: a gép " + state.getAiOpponent().getSolutionLength()
-                    + " lépéses megoldással indul.";
+            message += "\nPlayer vs AI: te vezeted az A autót, az AI a B autót. "
+                    + "Te lépsz először, utána felváltva következtek.";
+        } else {
+            message += "\n" + service.describeGoal();
         }
         publisher.publish(new GameEvent(GameEventType.INFO, message));
     }

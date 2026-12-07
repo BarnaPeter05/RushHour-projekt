@@ -5,9 +5,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import model.Board;
+import model.Direction;
 import model.Orientation;
 import model.Position;
+import model.TargetExit;
 import model.Vehicle;
 
 /**
@@ -17,6 +22,9 @@ import model.Vehicle;
 public class MapParser {
 
     private static final char EMPTY = '.';
+    private static final Pattern TARGET_DIRECTIVE =
+            Pattern.compile("#\\s*target\\s+([A-Za-z])\\s+(UP|DOWN|LEFT|RIGHT)\\s+(\\d+)",
+                    Pattern.CASE_INSENSITIVE);
 
     private final int size;
 
@@ -27,6 +35,7 @@ public class MapParser {
     /** @throws MapParserException ha a szöveg nem értelmezhető pályaként */
     public Board parseMap(List<String> rawMap) {
         List<String> rows = cleanRows(rawMap);
+        Map<Character, TargetExit> exits = parseTargetExits(rawMap);
         if (rows.size() != size) {
             throw new MapParserException("A pálya " + size + " sorból áll, de " + rows.size() + " sor van.");
         }
@@ -49,6 +58,7 @@ public class MapParser {
             }
         }
         Board.Builder builder = Board.builder().withBoardSize(size);
+        exits.forEach((id, exit) -> builder.withTarget(id, exit.direction(), exit.coordinate()));
         for (Map.Entry<Character, List<Position>> entry : cellsById.entrySet()) {
             builder.addVehicle(toVehicle(entry.getKey(), entry.getValue()));
         }
@@ -57,6 +67,31 @@ public class MapParser {
         } catch (IllegalStateException e) {
             throw new MapParserException(e.getMessage());
         }
+    }
+
+    private static Map<Character, TargetExit> parseTargetExits(List<String> rawMap) {
+        Map<Character, TargetExit> exits = new LinkedHashMap<>();
+        for (String line : rawMap) {
+            String stripped = line.strip();
+            if (!stripped.toLowerCase(Locale.ROOT).startsWith("# target")) {
+                continue;
+            }
+            Matcher matcher = TARGET_DIRECTIVE.matcher(stripped);
+            if (!matcher.matches()) {
+                throw new MapParserException("Hibás célkijárat-megadási sor: " + stripped);
+            }
+            char id = Character.toUpperCase(matcher.group(1).charAt(0));
+            try {
+                TargetExit exit = new TargetExit(Direction.valueOf(matcher.group(2).toUpperCase(Locale.ROOT)),
+                        Integer.parseInt(matcher.group(3)));
+                if (exits.putIfAbsent(id, exit) != null) {
+                    throw new MapParserException("A(z) " + id + " célautó kijárata többször szerepel.");
+                }
+            } catch (IllegalArgumentException e) {
+                throw new MapParserException("Hibás célkijárat-megadási sor: " + stripped);
+            }
+        }
+        return exits;
     }
 
     private static List<String> cleanRows(List<String> rawMap) {

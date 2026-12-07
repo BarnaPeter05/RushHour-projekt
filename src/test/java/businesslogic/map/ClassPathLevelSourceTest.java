@@ -14,7 +14,7 @@ class ClassPathLevelSourceTest {
 
     @Test
     void listsTheBundledLevelsInOrder() throws MapReaderException {
-        assertEquals(List.of("beginner", "easy", "medium", "hard", "expert"), source.listLevelNames());
+        assertEquals(List.of("beginner", "easy", "medium", "hard", "expert", "versus"), source.listLevelNames());
     }
 
     @Test

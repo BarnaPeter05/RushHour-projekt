@@ -1,24 +1,28 @@
 package businesslogic;
 
-import java.util.List;
-import model.Board;
+import java.util.Random;
 import model.Move;
 
-/** An AI opponent that independently follows a shortest solution to the same level. */
+/** AI player that takes one turn on the same board as the human player. */
 public class AiOpponent {
 
-    private final BoardService boardService;
-    private final List<Move> solution;
-    private int nextMoveIndex;
+    public static final char HUMAN_TARGET = 'A';
+    public static final char AI_TARGET = 'B';
 
-    public AiOpponent(Board board) {
-        this(board, 0);
+    private final BoardService boardService;
+    private final AiStrategy strategy;
+    private int moveCount;
+
+    public AiOpponent(BoardService boardService, AiStrategy strategy) {
+        if (boardService == null || strategy == null) {
+            throw new IllegalArgumentException("A játékszabályok és az AI-stratégia nem lehet null.");
+        }
+        this.boardService = boardService;
+        this.strategy = strategy;
     }
 
-    public AiOpponent(Board board, int moveCount) {
-        boardService = new BoardService(board, moveCount);
-        solution = AiSolver.shortestSolution(board).orElseThrow(
-                () -> new IllegalArgumentException("Az AI nem talál megoldást ehhez a pályához."));
+    public static AiOpponent random(BoardService boardService) {
+        return new AiOpponent(boardService, new RandomAiStrategy(new Random()));
     }
 
     public BoardService getBoardService() {
@@ -26,19 +30,28 @@ public class AiOpponent {
     }
 
     public boolean isSolved() {
-        return boardService.isSolved();
+        return boardService.isSolved(AI_TARGET);
     }
 
-    public int getSolutionLength() {
-        return boardService.getMoveCount() + solution.size();
+    public int getMoveCount() {
+        return moveCount;
+    }
+
+    public void setMoveCount(int moveCount) {
+        if (moveCount < 0) {
+            throw new IllegalArgumentException("Az AI lépésszáma nem lehet negatív.");
+        }
+        this.moveCount = moveCount;
     }
 
     public Move playNextMove() {
-        if (isSolved() || nextMoveIndex >= solution.size()) {
-            throw new IllegalStateException("Az AI-nak nincs több lépése.");
+        if (isSolved()) {
+            throw new IllegalStateException("Az AI már kijuttatta a célautóját.");
         }
-        Move move = solution.get(nextMoveIndex++);
+        Move move = strategy.chooseMove(boardService, AI_TARGET, HUMAN_TARGET)
+                .orElseThrow(() -> new IllegalStateException("Az AI nem talált szabályos lépést."));
         boardService.doMove(move);
+        moveCount++;
         return move;
     }
 }

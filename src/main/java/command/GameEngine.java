@@ -1,6 +1,7 @@
 package command;
 
 import businesslogic.BoardService;
+import businesslogic.AiOpponent;
 import event.GameEvent;
 import event.GameEventPublisher;
 import event.GameEventType;
@@ -86,15 +87,20 @@ public class GameEngine implements Runnable {
         if (state.getPhase() != GamePhase.PLAYING || service == null) {
             return;
         }
-        if (service.isSolved()) {
+        if (state.getAiOpponent() != null && service.isSolved(AiOpponent.HUMAN_TARGET)) {
+            state.setPhase(GamePhase.SOLVED);
+            publish(GameEventType.GAME_ENDED, "Gratulálok, " + state.getPlayerName()
+                    + "! Kijuttattad az A célautót " + service.getMoveCount() + " összlépés után.");
+            notifyGameEnd(service);
+        } else if (state.getAiOpponent() != null && state.getAiOpponent().isSolved()) {
+            state.setPhase(GamePhase.SOLVED);
+            publish(GameEventType.GAME_ENDED, "Az AI nyert! A B célautó kijutott "
+                    + state.getAiOpponent().getMoveCount() + " AI-lépésből.");
+        } else if (state.getAiOpponent() == null && service.isSolved()) {
             state.setPhase(GamePhase.SOLVED);
             publish(GameEventType.GAME_ENDED, "Gratulálok, " + state.getPlayerName() + "! A(z) "
                     + state.getLevelName() + " pályát " + service.getMoveCount() + " lépésből oldottad meg.");
             notifyGameEnd(service);
-        } else if (state.getAiOpponent() != null && state.getAiOpponent().isSolved()) {
-            state.setPhase(GamePhase.SOLVED);
-            publish(GameEventType.GAME_ENDED, "Az AI nyert! " + state.getPlayerName() + ", a gép "
-                    + state.getAiOpponent().getBoardService().getMoveCount() + " lépésből oldotta meg a pályát.");
         }
     }
 
