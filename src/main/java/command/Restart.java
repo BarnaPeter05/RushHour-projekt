@@ -17,6 +17,11 @@ public class Restart extends Command {
 
     @Override
     public void apply(GameState state, Matcher matcher) {
-        starter.start(state, state.getLevelName());
+        String levelName = state.getLevelName();
+        if (state.getAiOpponent() == null) {
+            starter.start(state, levelName);
+        } else {
+            starter.startVersus(state, levelName);
+        }
     }
 }

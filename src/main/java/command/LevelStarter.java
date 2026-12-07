@@ -1,5 +1,6 @@
 package command;
 
+import businesslogic.AiOpponent;
 import businesslogic.BoardService;
 import businesslogic.LevelService;
 import businesslogic.exception.MapParserException;
@@ -25,17 +26,33 @@ public class LevelStarter {
 
     /** @throws IllegalArgumentException ha a pálya nem tölthető be */
     public void start(GameState state, String levelName) {
-        Board board;
+        start(state, levelName, false);
+    }
+
+    public void startVersus(GameState state, String levelName) {
+        start(state, levelName, true);
+    }
+
+    private void start(GameState state, String levelName, boolean versus) {
+        Board board = loadBoard(levelName);
+        BoardService service = new BoardService(board);
+        state.setBoardService(service);
+        state.setAiOpponent(versus ? new AiOpponent(board) : null);
+        state.setLevelName(levelName);
+        state.setPhase(GamePhase.PLAYING);
+        String message = "Pálya betöltve: " + levelName + "\n" + board + "\n" + service.describeGoal();
+        if (versus) {
+            message += "\nPlayer vs AI: a gép " + state.getAiOpponent().getSolutionLength()
+                    + " lépéses megoldással indul.";
+        }
+        publisher.publish(new GameEvent(GameEventType.INFO, message));
+    }
+
+    private Board loadBoard(String levelName) {
         try {
-            board = levelService.loadLevel(levelName);
+            return levelService.loadLevel(levelName);
         } catch (MapReaderException | MapValidationException | MapParserException e) {
             throw new IllegalArgumentException("A(z) " + levelName + " pálya nem tölthető be: " + e.getMessage(), e);
         }
-        BoardService service = new BoardService(board);
-        state.setBoardService(service);
-        state.setLevelName(levelName);
-        state.setPhase(GamePhase.PLAYING);
-        publisher.publish(new GameEvent(GameEventType.INFO,
-                "Pálya betöltve: " + levelName + "\n" + board + "\n" + service.describeGoal()));
     }
 }

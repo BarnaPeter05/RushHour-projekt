@@ -21,6 +21,7 @@ public class BackToMenu extends Command {
     @Override
     public void apply(GameState state, Matcher matcher) {
         state.setBoardService(null);
+        state.setAiOpponent(null);
         state.setLevelName(null);
         state.setPhase(GamePhase.MENU);
         publisher.publish(new GameEvent(GameEventType.INFO, "Vissza a menübe."));

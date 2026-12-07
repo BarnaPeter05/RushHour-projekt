@@ -83,11 +83,18 @@ public class GameEngine implements Runnable {
     /** Ha a piros autó kijutott, a játék véget ér: PLAYING után SOLVED fázis következik. */
     private void checkGameEnd() {
         BoardService service = state.getBoardService();
-        if (state.getPhase() == GamePhase.PLAYING && service != null && service.isSolved()) {
+        if (state.getPhase() != GamePhase.PLAYING || service == null) {
+            return;
+        }
+        if (service.isSolved()) {
             state.setPhase(GamePhase.SOLVED);
             publish(GameEventType.GAME_ENDED, "Gratulálok, " + state.getPlayerName() + "! A(z) "
                     + state.getLevelName() + " pályát " + service.getMoveCount() + " lépésből oldottad meg.");
             notifyGameEnd(service);
+        } else if (state.getAiOpponent() != null && state.getAiOpponent().isSolved()) {
+            state.setPhase(GamePhase.SOLVED);
+            publish(GameEventType.GAME_ENDED, "Az AI nyert! " + state.getPlayerName() + ", a gép "
+                    + state.getAiOpponent().getBoardService().getMoveCount() + " lépésből oldotta meg a pályát.");
         }
     }
 
@@ -114,4 +121,3 @@ public class GameEngine implements Runnable {
         publisher.publish(new GameEvent(type, message));
     }
 }
-

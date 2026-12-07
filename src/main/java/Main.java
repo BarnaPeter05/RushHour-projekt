@@ -11,10 +11,13 @@ import command.ListMoves;
 import command.LoadLevel;
 import command.MoveVehicle;
 import command.Restart;
+import command.ResumeGame;
+import command.SaveGame;
 import command.SetName;
 import command.ResultRecorder;
 import command.ShowBoard;
 import command.ShowLeaderboard;
+import command.VersusLevel;
 import config.GameConfig;
 import event.GameEvent;
 import event.GameEventPublisher;
@@ -26,6 +29,7 @@ import java.nio.file.Path;
 import java.util.Scanner;
 import model.GameState;
 import persistence.FileScoreRepository;
+import persistence.FileGameStore;
 
 public class Main {
 
@@ -43,18 +47,22 @@ public class Main {
         LevelStarter starter = new LevelStarter(levelService, publisher);
         LeaderboardService leaderboard = new LeaderboardService(
                 new FileScoreRepository(Path.of(config.getScoreFile())), config.getLeaderboardSize());
+        FileGameStore gameStore = new FileGameStore(Path.of(config.getGameSaveFile()));
 
         CommandRegistry registry = new CommandRegistry();
         registry.register(new Help(publisher, registry::getCommands));
         registry.register(new SetName(publisher));
         registry.register(new ListLevels(levelService, publisher));
         registry.register(new LoadLevel(starter));
+        registry.register(new VersusLevel(starter));
         registry.register(new ShowBoard(publisher));
         registry.register(new ListMoves(publisher));
         registry.register(new MoveVehicle(publisher));
         registry.register(new Restart(starter));
         registry.register(new BackToMenu(publisher));
         registry.register(new ShowLeaderboard(leaderboard, levelService, publisher));
+        registry.register(new SaveGame(gameStore, publisher));
+        registry.register(new ResumeGame(gameStore, publisher));
         registry.register(new Exit());
 
         String welcome = "Rush Hour - pályaméret: " + config.getBoardSize() + "x" + config.getBoardSize();

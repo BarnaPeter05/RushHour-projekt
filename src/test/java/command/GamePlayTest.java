@@ -19,6 +19,7 @@ class GamePlayTest extends CommandTestBase {
         registry.register(new SetName(publisher));
         registry.register(new ListLevels(levelService, publisher));
         registry.register(new LoadLevel(starter));
+        registry.register(new VersusLevel(starter));
         registry.register(new ShowBoard(publisher));
         registry.register(new ListMoves(publisher));
         registry.register(new MoveVehicle(publisher));
@@ -75,5 +76,24 @@ class GamePlayTest extends CommandTestBase {
 
         assertEquals(GamePhase.PLAYING, state.getPhase());
         assertEquals(0, state.getBoardService().getMoveCount());
+    }
+
+    @Test
+    void playerWinsVersusWhenSolvingBeforeTheAi() {
+        play("name Anna\nversus sample\nmove B down 2\nmove X right 4\nexit\n");
+
+        assertEquals(GamePhase.SOLVED, state.getPhase());
+        assertEquals(2, state.getBoardService().getMoveCount());
+        assertTrue(anyMessageContains(GameEventType.GAME_ENDED, "Gratulálok, Anna!"));
+        assertEquals(1, state.getAiOpponent().getBoardService().getMoveCount());
+    }
+
+    @Test
+    void aiWinsVersusWhenThePlayerDoesNotSolveInTime() {
+        play("name Anna\nversus sample\nmove E right 1\nmove B down 2\nexit\n");
+
+        assertEquals(GamePhase.SOLVED, state.getPhase());
+        assertTrue(anyMessageContains(GameEventType.GAME_ENDED, "Az AI nyert"));
+        assertTrue(state.getAiOpponent().isSolved());
     }
 }

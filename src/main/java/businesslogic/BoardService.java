@@ -19,10 +19,18 @@ public class BoardService {
     private int moveCount = 0;
 
     public BoardService(Board board) {
+        this(board, 0);
+    }
+
+    public BoardService(Board board, int moveCount) {
         if (board == null) {
             throw new IllegalArgumentException("A pálya nem lehet null.");
         }
+        if (moveCount < 0) {
+            throw new IllegalArgumentException("A lépésszám nem lehet negatív.");
+        }
         this.board = board;
+        this.moveCount = moveCount;
     }
 
     public Board getBoard() {

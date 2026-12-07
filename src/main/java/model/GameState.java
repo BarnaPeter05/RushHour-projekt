@@ -1,6 +1,7 @@
 package model;
 
 import businesslogic.BoardService;
+import businesslogic.AiOpponent;
 
 /**
  * A játékmenet változó (mutable) állapota. A parancsok ezt módosítják, a GameEngine pedig ez alapján
@@ -12,6 +13,7 @@ public class GameState {
     private String playerName = null;
     private String levelName = null;
     private BoardService boardService;
+    private AiOpponent aiOpponent;
     private boolean exitRequested = false;
 
     public GamePhase getPhase() {
@@ -46,6 +48,14 @@ public class GameState {
 
     public void setBoardService(BoardService boardService) {
         this.boardService = boardService;
+    }
+
+    public AiOpponent getAiOpponent() {
+        return aiOpponent;
+    }
+
+    public void setAiOpponent(AiOpponent aiOpponent) {
+        this.aiOpponent = aiOpponent;
     }
 
     public boolean isExitRequested() {
