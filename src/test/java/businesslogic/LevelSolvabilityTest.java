@@ -21,7 +21,7 @@ class LevelSolvabilityTest {
     private static final Map<String, Map<Character, Integer>> VERSUS_OPTIMUM = Map.of(
             "versus-easy", Map.of('A', 2, 'B', 2),
             "versus-medium", Map.of('A', 3, 'B', 2),
-            "versus-hard", Map.of('A', 5, 'B', 3));
+            "versus-hard", Map.of('A', 5, 'B', 10));
 
     /** Szélességi keresés: a legkevesebb lépés a megoldásig, vagy -1, ha nem megoldható. */
     private static int shortestSolution(Board start, char targetId) {

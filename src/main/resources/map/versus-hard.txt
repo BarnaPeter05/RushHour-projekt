@@ -5,6 +5,6 @@
 . . . . G G
 . . H H E E
 A A . . . C
-. . D . . C
-. . D J B B
-. . . J . .
+. F D . . C
+. F D J B B
+. F . J . .
