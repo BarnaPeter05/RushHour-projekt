@@ -19,12 +19,16 @@ import java.util.Set;
 public final class Board {
 
     private final int boardSize;
+    private final int boardRows;
+    private final int boardCols;
     private final List<Vehicle> vehicles;
     private final Map<Character, TargetExit> targetExits;
     private final boolean explicitTargetExits;
 
     private Board(Builder builder) {
-        this.boardSize = builder.boardSize;
+        this.boardRows = builder.boardRows > 0 ? builder.boardRows : builder.boardSize;
+        this.boardCols = builder.boardCols > 0 ? builder.boardCols : builder.boardSize;
+        this.boardSize = this.boardRows;
         this.vehicles = List.copyOf(builder.vehicles);
         this.targetExits = Map.copyOf(builder.targetExits);
         this.explicitTargetExits = builder.explicitTargetExits;
@@ -36,6 +40,14 @@ public final class Board {
 
     public int getBoardSize() {
         return boardSize;
+    }
+
+    public int getBoardRows() {
+        return boardRows;
+    }
+
+    public int getBoardCols() {
+        return boardCols;
     }
 
     /** Módosíthatatlan lista, a sorrend a felvétel sorrendje. */
@@ -92,7 +104,7 @@ public final class Board {
         if (!replaced) {
             throw new IllegalArgumentException("Nincs ilyen jármű: " + replacement.getId());
         }
-        Builder builder = builder().withBoardSize(boardSize).withVehicles(updated);
+        Builder builder = builder().withBoardDimensions(boardRows, boardCols).withVehicles(updated);
         builder.targetExits = new LinkedHashMap<>(targetExits);
         builder.explicitTargetExits = explicitTargetExits;
         return builder.build();
@@ -107,14 +119,17 @@ public final class Board {
             return false;
         }
         Board board = (Board) o;
-        return boardSize == board.boardSize && explicitTargetExits == board.explicitTargetExits
+        return boardRows == board.boardRows && boardCols == board.boardCols
+                && explicitTargetExits == board.explicitTargetExits
                 && vehicles.equals(board.vehicles) && targetExits.equals(board.targetExits);
     }
 
     @Override
     public int hashCode() {
-        return 31 * (31 * (31 * boardSize + vehicles.hashCode()) + targetExits.hashCode())
-                + Boolean.hashCode(explicitTargetExits);
+        int result = 31 * (31 * boardRows + boardCols);
+        result = 31 * result + vehicles.hashCode();
+        result = 31 * result + targetExits.hashCode();
+        return 31 * result + Boolean.hashCode(explicitTargetExits);
     }
 
     /** Szöveges rajz: a járművek az azonosítójukkal, az üres mező ponttal jelenik meg, a kijárat a &gt; jel. */
@@ -127,7 +142,7 @@ public final class Board {
         if (hiddenVehicleIds == null) {
             throw new IllegalArgumentException("Az elrejtendő járművek listája nem lehet null.");
         }
-        char[][] grid = new char[boardSize][boardSize];
+        char[][] grid = new char[boardRows][boardCols];
         boolean hasLeftExit = targetExits.values().stream().anyMatch(exit -> exit.direction() == Direction.LEFT);
         for (char[] row : grid) {
             Arrays.fill(row, '.');
@@ -144,15 +159,15 @@ public final class Board {
         if (hasLeftExit) {
             sb.append("  ");
         }
-        for (int col = 0; col < boardSize; col++) {
-            sb.append(String.format("%2d", col));
+        for (int col = 0; col < boardCols; col++) {
+            sb.append(' ').append(columnName(col));
         }
-        for (int row = 0; row < boardSize; row++) {
-            StringBuilder line = new StringBuilder(String.format("%2d ", row));
+        for (int row = 0; row < boardRows; row++) {
+            StringBuilder line = new StringBuilder(String.format("%2d ", row + 1));
             if (hasLeftExit) {
                 line.append(hasExitAt(Direction.LEFT, row) ? '<' : ' ').append(' ');
             }
-            for (int col = 0; col < boardSize; col++) {
+            for (int col = 0; col < boardCols; col++) {
                 line.append(' ').append(grid[row][col]);
             }
             if (hasExitAt(Direction.RIGHT, row)) {
@@ -168,15 +183,37 @@ public final class Board {
                 .anyMatch(exit -> exit.direction() == direction && exit.coordinate() == coordinate);
     }
 
+    private static String columnName(int col) {
+        StringBuilder name = new StringBuilder();
+        int value = col + 1;
+        do {
+            int remainder = (value - 1) % 26;
+            name.insert(0, (char) ('a' + remainder));
+            value = (value - 1) / 26;
+        } while (value > 0);
+        return name.toString();
+    }
+
     public static final class Builder {
 
         private int boardSize;
+        private int boardRows;
+        private int boardCols;
         private List<Vehicle> vehicles = new ArrayList<>();
         private Map<Character, TargetExit> targetExits = new LinkedHashMap<>();
         private boolean explicitTargetExits;
 
         public Builder withBoardSize(int boardSize) {
             this.boardSize = boardSize;
+            this.boardRows = boardSize;
+            this.boardCols = boardSize;
+            return this;
+        }
+
+        public Builder withBoardDimensions(int rows, int cols) {
+            this.boardSize = rows == cols ? rows : 0;
+            this.boardRows = rows;
+            this.boardCols = cols;
             return this;
         }
 
@@ -206,7 +243,7 @@ public final class Board {
 
         /** @throws IllegalStateException ha a pálya szerkezete szabálytalan */
         public Board build() {
-            if (boardSize <= 0) {
+            if (boardRows <= 0 || boardCols <= 0) {
                 throw new IllegalStateException("A pályaméret pozitív kell legyen.");
             }
             if (vehicles == null || targetExits == null) {
@@ -239,8 +276,8 @@ public final class Board {
                     throw new IllegalStateException("Kétszer szereplő azonosító: " + vehicle.getId());
                 }
                 for (Position cell : vehicle.getCells()) {
-                    if (cell.getRow() < 0 || cell.getRow() >= boardSize
-                            || cell.getCol() < 0 || cell.getCol() >= boardSize) {
+                    if (cell.getRow() < 0 || cell.getRow() >= boardRows
+                            || cell.getCol() < 0 || cell.getCol() >= boardCols) {
                         throw new IllegalStateException("A jármű kilóg a pályáról: " + vehicle);
                     }
                     if (!occupied.add(cell)) {
@@ -262,7 +299,8 @@ public final class Board {
                 }
                 int lane = exit.isHorizontal()
                         ? target.getPosition().getRow() : target.getPosition().getCol();
-                if (lane != exit.coordinate() || exit.coordinate() >= boardSize) {
+                int limit = exit.isHorizontal() ? boardRows : boardCols;
+                if (lane != exit.coordinate() || exit.coordinate() < 0 || exit.coordinate() >= limit) {
                     throw new IllegalStateException("A célautó nincs a saját kijárata vonalában: " + target.getId());
                 }
             }

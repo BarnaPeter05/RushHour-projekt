@@ -56,7 +56,7 @@ public class BoardService {
     /** A piros autó elérte a jobb oldali kijáratot. */
     public boolean isSolved() {
         Vehicle red = board.getRedCar();
-        return red.getPosition().getCol() + red.getLength() - 1 == board.getBoardSize() - 1;
+        return red.getPosition().getCol() + red.getLength() - 1 == board.getBoardCols() - 1;
     }
 
     public boolean isSolved(char targetId) {
@@ -124,7 +124,7 @@ public class BoardService {
         Vehicle red = board.getRedCar();
         int row = red.getPosition().getRow();
         List<Character> blockers = new ArrayList<>();
-        for (int col = red.getPosition().getCol() + red.getLength(); col < board.getBoardSize(); col++) {
+        for (int col = red.getPosition().getCol() + red.getLength(); col < board.getBoardCols(); col++) {
             Position cell = new Position(row, col);
             for (Vehicle vehicle : board.getVehicles()) {
                 if (vehicle.getCells().contains(cell) && !blockers.contains(vehicle.getId())) {
@@ -156,8 +156,8 @@ public class BoardService {
 
     /** A pályán belül van-e a pozíció. (Csomag-szintű a teszteléshez.) */
     boolean fits(Position p) {
-        int size = board.getBoardSize();
-        return p.getRow() >= 0 && p.getRow() < size && p.getCol() >= 0 && p.getCol() < size;
+        return p.getRow() >= 0 && p.getRow() < board.getBoardRows()
+                && p.getCol() >= 0 && p.getCol() < board.getBoardCols();
     }
 
     /** A pályán belüli, és egyetlen jármű sem fedi. (Csomag-szintű a teszteléshez.) */
@@ -203,9 +203,9 @@ public class BoardService {
 
     private int stepsToExit(Vehicle vehicle, Direction direction) {
         return switch (direction) {
-            case RIGHT -> board.getBoardSize() - vehicle.getPosition().getCol();
+            case RIGHT -> board.getBoardCols() - vehicle.getPosition().getCol();
             case LEFT -> vehicle.getPosition().getCol() + vehicle.getLength();
-            case DOWN -> board.getBoardSize() - vehicle.getPosition().getRow();
+            case DOWN -> board.getBoardRows() - vehicle.getPosition().getRow();
             case UP -> vehicle.getPosition().getRow() + vehicle.getLength();
         };
     }

@@ -26,27 +26,36 @@ public class MapParser {
             Pattern.compile("#\\s*target\\s+([A-Za-z])\\s+(UP|DOWN|LEFT|RIGHT)\\s+(\\d+)",
                     Pattern.CASE_INSENSITIVE);
 
-    private final int size;
+    private final int rows;
+    private final int cols;
 
     public MapParser(int size) {
-        this.size = size;
+        this(size, size);
+    }
+
+    public MapParser(int rows, int cols) {
+        if (rows <= 0 || cols <= 0) {
+            throw new IllegalArgumentException("A pálya mérete pozitív kell legyen.");
+        }
+        this.rows = rows;
+        this.cols = cols;
     }
 
     /** @throws MapParserException ha a szöveg nem értelmezhető pályaként */
     public Board parseMap(List<String> rawMap) {
         List<String> rows = cleanRows(rawMap);
         Map<Character, TargetExit> exits = parseTargetExits(rawMap);
-        if (rows.size() != size) {
-            throw new MapParserException("A pálya " + size + " sorból áll, de " + rows.size() + " sor van.");
+        if (rows.size() != this.rows) {
+            throw new MapParserException("A pálya " + this.rows + " sorból áll, de " + rows.size() + " sor van.");
         }
         Map<Character, List<Position>> cellsById = new LinkedHashMap<>();
-        for (int row = 0; row < size; row++) {
+        for (int row = 0; row < this.rows; row++) {
             String line = rows.get(row);
-            if (line.length() != size) {
+            if (line.length() != cols) {
                 throw new MapParserException("A(z) " + row + ". sor " + line.length()
-                        + " mezőből áll, de " + size + " kell.");
+                        + " mezőből áll, de " + cols + " kell.");
             }
-            for (int col = 0; col < size; col++) {
+            for (int col = 0; col < cols; col++) {
                 char symbol = line.charAt(col);
                 if (symbol != EMPTY) {
                     if (!Character.isLetter(symbol)) {
@@ -57,7 +66,7 @@ public class MapParser {
                 }
             }
         }
-        Board.Builder builder = Board.builder().withBoardSize(size);
+        Board.Builder builder = Board.builder().withBoardDimensions(this.rows, this.cols);
         exits.forEach((id, exit) -> builder.withTarget(id, exit.direction(), exit.coordinate()));
         for (Map.Entry<Character, List<Position>> entry : cellsById.entrySet()) {
             builder.addVehicle(toVehicle(entry.getKey(), entry.getValue()));

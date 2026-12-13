@@ -2,6 +2,7 @@ package businesslogic.map.parser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import businesslogic.exception.MapParserException;
 import java.util.List;
@@ -114,5 +115,22 @@ class MapParserTest {
         assertEquals(2, board.getTargetExit('A').coordinate());
         assertEquals(Direction.LEFT, board.getTargetExit('B').direction());
         assertEquals(4, board.getTargetExit('B').coordinate());
+    }
+
+    @Test
+    void parsesSixByTwelveBoard() {
+        MapParser rectangularParser = new MapParser(6, 12);
+        Board board = rectangularParser.parseMap(List.of(
+                ". . . . . . . . . . . .",
+                ". . . . . . . . . . . .",
+                "X X . . . . . . . . . .",
+                ". . . . . . . . . . . .",
+                ". . . . . . . . . . . .",
+                ". . . . . . . . . . . ."));
+
+        assertEquals(6, board.getBoardRows());
+        assertEquals(12, board.getBoardCols());
+        assertTrue(board.toString().contains(" l"));
+        assertTrue(board.toString().contains("X X"));
     }
 }

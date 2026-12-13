@@ -13,7 +13,7 @@ public class NotSolvedValidator implements MapValidatorInterface {
             return;
         }
         Vehicle red = board.getRedCar();
-        if (red.getPosition().getCol() + red.getLength() - 1 == board.getBoardSize() - 1) {
+        if (red.getPosition().getCol() + red.getLength() - 1 == board.getBoardCols() - 1) {
             throw new MapValidationException("A pálya már eleve megoldott: a piros autó a kijáratnál áll.");
         }
     }

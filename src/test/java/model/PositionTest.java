@@ -45,4 +45,13 @@ class PositionTest {
     void toStringIsReadable() {
         assertEquals("(1,2)", new Position(1, 2).toString());
     }
+
+    @Test
+    void spreadsheetNotationSupportsMultipleColumns() {
+        assertEquals("a1", new Position(0, 0).toNotation());
+        assertEquals("z1", new Position(0, 25).toNotation());
+        assertEquals("aa1", new Position(0, 26).toNotation());
+        assertEquals(new Position(0, 26), Position.fromNotation("aa1"));
+        assertEquals(new Position(2, 2), Position.fromNotation("C3"));
+    }
 }

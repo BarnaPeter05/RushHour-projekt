@@ -122,6 +122,8 @@ public class FileGameStore implements GameStore {
 
     private static void saveBoard(Properties properties, Board board) {
         properties.setProperty("boardSize", Integer.toString(board.getBoardSize()));
+        properties.setProperty("boardRows", Integer.toString(board.getBoardRows()));
+        properties.setProperty("boardCols", Integer.toString(board.getBoardCols()));
         properties.setProperty("vehicle.count", Integer.toString(board.getVehicles().size()));
         for (int i = 0; i < board.getVehicles().size(); i++) {
             Vehicle vehicle = board.getVehicles().get(i);
@@ -141,12 +143,16 @@ public class FileGameStore implements GameStore {
 
     private static Board loadBoard(Properties properties) throws IOException {
         int boardSize = positiveInteger(properties, "boardSize");
+        int boardRows = properties.containsKey("boardRows")
+                ? positiveInteger(properties, "boardRows") : boardSize;
+        int boardCols = properties.containsKey("boardCols")
+                ? positiveInteger(properties, "boardCols") : boardSize;
         int vehicleCount = positiveInteger(properties, "vehicle.count");
         List<Vehicle> vehicles = new ArrayList<>();
         for (int i = 0; i < vehicleCount; i++) {
             vehicles.add(parseVehicle(required(properties, "vehicle." + i)));
         }
-        Board.Builder builder = Board.builder().withBoardSize(boardSize).withVehicles(vehicles);
+        Board.Builder builder = Board.builder().withBoardDimensions(boardRows, boardCols).withVehicles(vehicles);
         String targetCountValue = properties.getProperty("target.count");
         if (targetCountValue != null) {
             int targetCount = nonNegativeInteger(properties, "target.count");
