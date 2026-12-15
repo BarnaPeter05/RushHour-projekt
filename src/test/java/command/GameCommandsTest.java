@@ -5,12 +5,20 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import businesslogic.BoardService;
 import event.GameEventType;
+import java.io.IOException;
+import java.util.Optional;
 import model.GamePhase;
+import model.GameState;
 import model.Position;
 import org.junit.jupiter.api.Test;
+import persistence.GameStore;
 import testsupport.CommandTestBase;
 import testsupport.SampleBoards;
 
@@ -44,13 +52,13 @@ class GameCommandsTest extends CommandTestBase {
     }
 
     @Test
-    void setNameNeedsAnArgumentAndIsNotAvailableWhilePlaying() {
+    void setNameNeedsAnArgumentAndIsAvailableWhilePlaying() {
         SetName command = new SetName(publisher);
 
         assertFalse(command.match("name").matches());
         assertFalse(command.match("name   ").matches());
         assertTrue(command.isApplicableInPhase(GamePhase.MENU));
-        assertFalse(command.isApplicableInPhase(GamePhase.PLAYING));
+        assertTrue(command.isApplicableInPhase(GamePhase.PLAYING));
         assertEquals("name <játékosnév>", command.getSyntax());
     }
 
@@ -130,6 +138,71 @@ class GameCommandsTest extends CommandTestBase {
         assertFalse(moves.isApplicableInPhase(GamePhase.SOLVED));
         assertTrue(board.isApplicableInPhase(GamePhase.SOLVED));
         assertFalse(board.isApplicableInPhase(GamePhase.MENU));
+    }
+
+    @Test
+    void saveGamePersistsThePlayingState() throws IOException {
+        startSampleGame();
+        GameStore store = mock(GameStore.class);
+
+        run(new SaveGame(store, publisher), "save");
+
+        verify(store).save(state);
+        assertTrue(anyMessageContains(GameEventType.INFO, "A játékállás elmentve."));
+    }
+
+    @Test
+    void saveGameWrapsIoFailure() throws IOException {
+        startSampleGame();
+        GameStore store = mock(GameStore.class);
+        IOException failure = new IOException("disk");
+        doThrow(failure).when(store).save(state);
+
+        SaveGame save = new SaveGame(store, publisher);
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> run(save, "save"));
+
+        assertTrue(error.getMessage().contains("A játékállás mentése nem sikerült"));
+        assertEquals(failure, error.getCause());
+    }
+
+    @Test
+    void resumeGameRestoresTheSavedState() throws IOException {
+        GameState saved = new GameState();
+        saved.setPlayerName("Bela");
+        saved.setLevelName("hard");
+        saved.setBoardService(new BoardService(SampleBoards.sampleBoard()));
+        saved.setPhase(GamePhase.PLAYING);
+        GameStore store = mock(GameStore.class);
+        when(store.load()).thenReturn(Optional.of(saved));
+
+        run(new ResumeGame(store, publisher), "resume");
+
+        assertEquals("Bela", state.getPlayerName());
+        assertEquals("hard", state.getLevelName());
+        assertEquals(GamePhase.PLAYING, state.getPhase());
+        assertEquals(saved.getBoardService().getBoard(), state.getBoardService().getBoard());
+        assertTrue(anyMessageContains(GameEventType.INFO, "A mentett játék folytatódik."));
+    }
+
+    @Test
+    void resumeGameRejectsMissingSave() throws IOException {
+        GameStore store = mock(GameStore.class);
+        when(store.load()).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> run(new ResumeGame(store, publisher), "resume"));
+    }
+
+    @Test
+    void resumeGameWrapsIoFailure() throws IOException {
+        GameStore store = mock(GameStore.class);
+        when(store.load()).thenThrow(new IOException("disk"));
+
+        ResumeGame resume = new ResumeGame(store, publisher);
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> run(resume, "resume"));
+
+        assertTrue(error.getMessage().contains("A mentett játék betöltése nem sikerült"));
+        assertTrue(error.getCause() instanceof IOException);
     }
 }
 

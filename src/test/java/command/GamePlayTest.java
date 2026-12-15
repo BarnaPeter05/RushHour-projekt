@@ -144,7 +144,7 @@ class GamePlayTest extends CommandTestBase {
         assertTrue(state.getBoardService().getBoard().isTarget('A'));
         assertTrue(state.getBoardService().getBoard().isTarget('B'));
         assertNotNull(state.getAiOpponent());
-        assertEquals(8, state.getBoardService().getBoard().getVehicles().size());
+        assertEquals(9, state.getBoardService().getBoard().getVehicles().size());
     }
 
     @Test

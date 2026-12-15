@@ -16,7 +16,7 @@ public class SetName extends Command {
     private final GameEventPublisher publisher;
 
     public SetName(GameEventPublisher publisher) {
-        super("name", "name\\s+(\\S.*)", EnumSet.of(GamePhase.MENU, GamePhase.SOLVED));
+        super("name", "name\\s+(\\S.*)", EnumSet.of(GamePhase.MENU, GamePhase.PLAYING, GamePhase.SOLVED));
         this.publisher = publisher;
     }
 

@@ -45,6 +45,7 @@ public class Main {
         GameState state = new GameState();
         LevelService levelService = LevelService.createDefault();
         LevelStarter starter = new LevelStarter(levelService, publisher);
+        startDefaultGame(state, starter);
         LeaderboardService leaderboard = new LeaderboardService(
                 new FileScoreRepository(Path.of(config.getScoreFile())), config.getLeaderboardSize());
         FileGameStore gameStore = new FileGameStore(Path.of(config.getGameSaveFile()));
@@ -66,13 +67,18 @@ public class Main {
         registry.register(new Exit());
 
         String welcome = "Rush Hour - pályaméret: " + config.getBoardSize() + "x" + config.getBoardSize();
-        String hint = "Add meg a neved (name <játékosnév>), majd válassz: load <pálya> vagy "
-                + "versus (Player vs AI; választható pályával: versus <pálya>).";
+        String hint = "Már a beginner pályán vagy. A nevedet a name <játékosnév> paranccsal módosíthatod; "
+                + "másik pályához válaszd a menüt (menu), majd a load <pálya> vagy versus parancsot.";
         publisher.publish(new GameEvent(GameEventType.GAME_STARTED, welcome + "\n" + hint));
 
         new GameEngine(state, registry, publisher, new Scanner(System.in),
                 new ResultRecorder(leaderboard, publisher)).run();
 
         System.out.println("Hibás bemenetek és hibák száma: " + errorCounter.getErrorCount());
+    }
+
+    static void startDefaultGame(GameState state, LevelStarter starter) {
+        state.setPlayerName("Játékos");
+        starter.start(state, "beginner");
     }
 }
